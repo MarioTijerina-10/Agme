@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Agme.API/Agme.API.csproj" />
+  <Project Path="Agme.App/Agme.App.csproj" Id="25d2be08-b331-45ae-8139-e795b5ff1f6a" />
+</Solution>
