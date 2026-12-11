@@ -1,4 +1,7 @@
 <Solution>
   <Project Path="Agme.API/Agme.API.csproj" />
-  <Project Path="Agme.App/Agme.App.csproj" Id="25d2be08-b331-45ae-8139-e795b5ff1f6a" />
+  <Project Path="Agme.App/Agme.WebApp.csproj" Id="25d2be08-b331-45ae-8139-e795b5ff1f6a" />
+  <Project Path="Agme.Application/Agme.Application.csproj" Id="3debdf0c-5000-47af-875d-69328f1e5f85" />
+  <Project Path="Agme.Domain/Agme.Domain.csproj" Id="6ccba68a-5974-4f44-a518-0b6c105613eb" />
+  <Project Path="Agme.Infrastructure/Agme.Infrastructure.csproj" Id="3ff8c0f7-4488-4f4c-9aa5-8d062b24ebec" />
 </Solution>
