@@ -6,4 +6,13 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Agme.Domain\Agme.Domain.csproj" />
+    <ProjectReference Include="..\Agme.Infrastructure\Agme.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -8,7 +8,7 @@ public class ScheduledPayment
     public string Name { get; set; } = string.Empty;
 
     // En el diagrama es Int. Considera decimal si maneja centavos.
-    public int Amount { get; set; }
+    public double Amount { get; set; }
 
     public DateTime PaymentDate { get; set; }
     public bool IsActive { get; set; }

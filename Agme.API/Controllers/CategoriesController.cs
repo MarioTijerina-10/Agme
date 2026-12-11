@@ -1,7 +1,8 @@
+// Agme.API/Controllers/CategoriesController.cs
+using Agme.Application.Services.Interfaces;
+using Agme.Application.Common;
 using Agme.Domain.Models;
-using Agme.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Agme.API.Controllers;
 
@@ -9,55 +10,48 @@ namespace Agme.API.Controllers;
 [Route("api/[controller]")]
 public class CategoriesController : ControllerBase
 {
-    private readonly AgmeDbContext _context;
+    private readonly ICategoryService _service;
 
-    public CategoriesController(AgmeDbContext context) => _context = context;
+    public CategoriesController(ICategoryService service) => _service = service;
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Category>>> GetAll() =>
-        await _context.Categories.AsNoTracking().ToListAsync();
+    public async Task<ActionResult<IEnumerable<Category>>> GetAll(CancellationToken ct) =>
+        Ok(await _service.GetAllAsync(ct));
 
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<Category>> GetById(int id)
+    public async Task<ActionResult<Category>> GetById(int id, CancellationToken ct)
     {
-        var item = await _context.Categories.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
-        return item is null ? NotFound() : Ok(item);
+        var result = await _service.GetByIdAsync(id, ct);
+        return result.IsSuccess ? Ok(result.Value) : NotFound();
     }
 
     [HttpPost]
-    public async Task<ActionResult<Category>> Create(Category category)
+    public async Task<ActionResult<Category>> Create(Category category, CancellationToken ct)
     {
-        _context.Categories.Add(category);
-        await _context.SaveChangesAsync();
-        return CreatedAtAction(nameof(GetById), new { id = category.Id }, category);
+        var result = await _service.CreateAsync(category, ct);
+        return CreatedAtAction(nameof(GetById), new { id = result.Value!.Id }, result.Value);
     }
 
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, Category category)
+    public async Task<IActionResult> Update(int id, Category category, CancellationToken ct)
     {
-        if (id != category.Id) return BadRequest("El id de la URL no coincide con el cuerpo.");
-        if (!await _context.Categories.AnyAsync(c => c.Id == id)) return NotFound();
-
-        _context.Entry(category).State = EntityState.Modified;
-        await _context.SaveChangesAsync();
-        return NoContent();
+        var result = await _service.UpdateAsync(id, category, ct);
+        return ToActionResult(result);
     }
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
-        var item = await _context.Categories.FindAsync(id);
-        if (item is null) return NotFound();
-
-        _context.Categories.Remove(item);
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return Conflict("No se puede eliminar: la categoría tiene proveedores o pagos asociados.");
-        }
-        return NoContent();
+        var result = await _service.DeleteAsync(id, ct);
+        return ToActionResult(result);
     }
+
+    private IActionResult ToActionResult(ServiceResult result) => result.ErrorType switch
+    {
+        ServiceErrorType.None => NoContent(),
+        ServiceErrorType.NotFound => NotFound(),
+        ServiceErrorType.Validation => BadRequest(result.Error),
+        ServiceErrorType.Conflict => Conflict(result.Error),
+        _ => StatusCode(500)
+    };
 }

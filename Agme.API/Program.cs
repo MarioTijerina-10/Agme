@@ -1,3 +1,6 @@
+using Agme.Application.Services;
+using Agme.Application.Services.Interfaces;
+using Agme.Application.Servicios;
 using Agme.Infrastructure;
 using Scalar.AspNetCore;
 
@@ -14,6 +17,11 @@ namespace Agme.API
             builder.Services.AddControllers();
             builder.Services.AddOpenApi();
             builder.Services.AddInfrastructure(builder.Configuration);
+
+            builder.Services.AddScoped<ICategoryService, CategoryService>();
+            builder.Services.AddScoped<IPaymentService, PaymentService>();
+            builder.Services.AddScoped<IRecurringPaymentService, RecurringPaymentService>();
+            builder.Services.AddScoped<IScheduledPaymentService, ScheduledPaymentService>();
 
             var app = builder.Build();
 

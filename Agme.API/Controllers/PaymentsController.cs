@@ -1,82 +1,51 @@
-﻿using Agme.Domain.Models;
-using Agme.Infrastructure.Data;
+﻿using Agme.Application.Common;
+using Agme.Application.Services.Interfaces;
+using Agme.Domain.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-
-namespace Agme.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
 public class PaymentsController : ControllerBase
 {
-    private readonly AgmeDbContext _context;
+    private readonly IPaymentService _service;
 
-    public PaymentsController(AgmeDbContext context) => _context = context;
+    public PaymentsController(IPaymentService service) => _service = service;
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Payment>>> GetAll() =>
-        await _context.Payments
-            .AsNoTracking()
-            .Include(p => p.RecurringPayment)
-            .Include(p => p.ScheduledPayment)
-            .Include(p => p.Provider)
-            .Include(p => p.Category)
-            .ToListAsync();
+    public async Task<ActionResult<IEnumerable<Payment>>> GetAll(CancellationToken ct) =>
+        Ok(await _service.GetAllAsync(ct));
 
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<Payment>> GetById(int id)
+    public async Task<ActionResult<Payment>> GetById(int id, CancellationToken ct)
     {
-        var item = await _context.Payments
-            .AsNoTracking()
-            .Include(p => p.RecurringPayment)
-            .Include(p => p.ScheduledPayment)
-            .Include(p => p.Provider)
-            .Include(p => p.Category)
-            .FirstOrDefaultAsync(p => p.Id == id);
-        return item is null ? NotFound() : Ok(item);
+        var result = await _service.GetByIdAsync(id, ct);
+        return result.IsSuccess ? Ok(result.Value) : NotFound();
     }
 
     [HttpPost]
-    public async Task<ActionResult<Payment>> Create(Payment payment)
+    public async Task<ActionResult<Payment>> Create(Payment payment, CancellationToken ct)
     {
-        _context.Payments.Add(payment);
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return BadRequest("Alguna de las llaves foráneas (pago recurrente, pago programado, proveedor o categoría) no existe.");
-        }
-        return CreatedAtAction(nameof(GetById), new { id = payment.Id }, payment);
+        var result = await _service.CreateAsync(payment, ct);
+        if (!result.IsSuccess)
+            return BadRequest(result.Error);
+
+        return CreatedAtAction(nameof(GetById), new { id = result.Value!.Id }, result.Value);
     }
 
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, Payment payment)
-    {
-        if (id != payment.Id) return BadRequest("El id de la URL no coincide con el cuerpo.");
-        if (!await _context.Payments.AnyAsync(p => p.Id == id)) return NotFound();
-
-        _context.Entry(payment).State = EntityState.Modified;
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return BadRequest("Alguna de las llaves foráneas (pago recurrente, pago programado, proveedor o categoría) no existe.");
-        }
-        return NoContent();
-    }
+    public async Task<IActionResult> Update(int id, Payment payment, CancellationToken ct) =>
+        ToActionResult(await _service.UpdateAsync(id, payment, ct));
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var item = await _context.Payments.FindAsync(id);
-        if (item is null) return NotFound();
+    public async Task<IActionResult> Delete(int id, CancellationToken ct) =>
+        ToActionResult(await _service.DeleteAsync(id, ct));
 
-        _context.Payments.Remove(item);
-        await _context.SaveChangesAsync();
-        return NoContent();
-    }
+    private IActionResult ToActionResult(ServiceResult result) => result.ErrorType switch
+    {
+        ServiceErrorType.None => NoContent(),
+        ServiceErrorType.NotFound => NotFound(),
+        ServiceErrorType.Validation => BadRequest(result.Error),
+        ServiceErrorType.Conflict => Conflict(result.Error),
+        _ => StatusCode(500)
+    };
 }
